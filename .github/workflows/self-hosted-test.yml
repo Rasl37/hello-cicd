@@ -1,0 +1,20 @@
+name: Self-Hosted Runner Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run-on-my-linux:
+    runs-on: self-hosted
+    steps:
+      - name: Скачать код
+        uses: actions/checkout@v4
+
+      - name: Показать информацию о моём сервере
+        run: |
+          hostname
+          whoami
+          uname -a
+
+      - name: Запустить автотест на моём Linux
+        run: python3 test_main.py
