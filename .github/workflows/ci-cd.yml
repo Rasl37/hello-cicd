@@ -1,0 +1,73 @@
+name: Build, Test and Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            app_name: hello-windows
+            artifact_path: dist/hello-windows.exe
+            run_cmd: .\dist\hello-windows.exe
+          - os: ubuntu-latest
+            app_name: hello-linux
+            artifact_path: dist/hello-linux
+            run_cmd: ./dist/hello-linux
+
+    steps:
+      - name: Скачать код репозитория
+        uses: actions/checkout@v4
+
+      - name: Установить Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Запустить автотест
+        run: python test_main.py
+
+      - name: Установить PyInstaller и собрать бинарник
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --name ${{ matrix.app_name }} main.py
+
+      - name: Проверить собранный бинарник
+        run: |
+          ${{ matrix.run_cmd }}
+          cat hello.txt
+
+      - name: Сохранить бинарник как артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app_name }}
+          path: ${{ matrix.artifact_path }}
+
+  release:
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать собранные бинарники
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Опубликовать GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" release-files/* \
+            --repo "${{ github.repository }}" \
+            --title "Release ${{ github.ref_name }}" \
+            --notes "Автоматическая сборка для Windows и Linux"
+          
