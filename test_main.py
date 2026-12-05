@@ -4,13 +4,13 @@ import subprocess
 
 subprocess.run([sys.executable, "main.py"], check=True)
 
-assert os.path.exists("hello.txt"), "Файл hello.txt не создался"
+assert os.path.exists("hello.txt"), "hello.txt was not created"
 
 with open("hello.txt", "r", encoding="utf-8") as f:
     text = f.read()
 
-assert "Hello World" in text, "Нет текста Hello World"
-assert "Version:" in text, "Нет версии в файле"
-assert "OS:" in text, "Нет имени OC в файле"
+assert "Hello World" in text, "Missing Hello World in hello.txt"
+assert "Version:" in text, "Missing Version in hello.txt"
+assert "OS:" in text, "Missing OS in hello.txt"
 
-print("ТЕСТ ПРОЙДЕН. В файле:", text.strip())
+print("TEST PASSED! File content:", text.strip())
